@@ -1412,20 +1412,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "hangar"
-version = "0.8.4"
-dependencies = [
- "eframe",
- "rusqlite",
- "serde",
- "serde_json",
- "toml",
- "trash",
- "tray-icon",
- "winresource",
-]
-
-[[package]]
 name = "harfrust"
 version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2474,6 +2460,20 @@ name = "parlance"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "73072a9470554c8e794778acece2312661218aaabb635600957d952cf01c716e"
+
+[[package]]
+name = "patina-hangar"
+version = "0.8.5"
+dependencies = [
+ "eframe",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "toml",
+ "trash",
+ "tray-icon",
+ "winresource",
+]
 
 [[package]]
 name = "peniko"

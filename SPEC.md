@@ -114,6 +114,8 @@ Only new/changed log files are re-imported. History is never purged.
   (disk usage) and **Inspect in Redline** (processes) in the detail pane and on right-click of their row (`hangar::Link`).
 - Menus are data (`hangar::Menu`, `App::menus`, `App::menu_action`): drawn in the Mac menu bar on macOS (Hangar,
   View, Window; nothing in the window), as a row in the window on Windows and Linux, and by the host when embedded.
+- On crates.io as `patina-hangar` (`hangar` there is another project's): `cargo install patina-hangar` installs
+  `hangar`; the library is still `hangar` in Rust code.
 
 ## Deferred
 Next: v1.0.0, starting with a public beta.

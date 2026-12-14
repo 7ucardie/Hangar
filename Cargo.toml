@@ -1,11 +1,22 @@
 [package]
-name = "hangar"
-version = "0.8.4"
+name = "patina-hangar"
+version = "0.8.5"
 edition = "2024"
 rust-version = "1.95"
 description = "A CMDB for your AI coding projects: where they live, what they are, the time spent in each"
 license = "MIT"
-repository = "https://github.com/evandervecht/hangar"
+keywords = ["ai", "claude-code", "codex", "projects", "egui"]
+categories = ["development-tools", "gui"]
+repository = "https://github.com/7ucardie/Hangar"
+
+# The crate is patina-hangar on crates.io, where hangar is another project's; the library and the
+# program keep their names.
+[lib]
+name = "hangar"
+
+[[bin]]
+name = "hangar"
+path = "src/main.rs"
 
 [dependencies]
 eframe = "0.38.0"

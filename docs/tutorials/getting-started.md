@@ -38,6 +38,8 @@ Click a project name. A panel opens on the right with the full path, git origin,
 
 Click **Open folder** to see it in Explorer or Finder. If the project has a GitHub origin, click **Open origin** to open it in your browser. Under **Resume a session**, click one of its last Claude Code or Codex sessions to continue it in a new terminal. **Settings → Terminal** picks which terminal opens.
 
+If you use [AgentsView](https://github.com/wesm/agentsview), **Open in AgentsView** appears next to them: it opens AgentsView's page, where you read what the agents said and ran. **Copy ID** next to a session copies its ID; press ⌘G or Ctrl+G in AgentsView and paste it to open that session.
+
 ## 5. Record what you know
 
 In the panel:

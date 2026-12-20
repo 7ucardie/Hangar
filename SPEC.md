@@ -117,6 +117,11 @@ Only new/changed log files are re-imported. History is never purged.
 - On crates.io as `patina-hangar` (`hangar` there is another project's): `cargo install patina-hangar` installs
   `hangar`; the library is still `hangar` in Rust code.
 
+## v0.8.6 additions
+- Works with AgentsView: where `~/.agentsview` exists, the detail pane offers **Open in AgentsView** (its page at
+  `http://127.0.0.1:8080`, the default; AgentsView has to be running) and each resumable session **Copy ID**, which
+  AgentsView opens with ⌘G or Ctrl+G. A way to it only: Hangar reads nothing from AgentsView and has no setting for it.
+
 ## Deferred
 Next: v1.0.0, starting with a public beta.
 Cursor sessions once its format is verified.

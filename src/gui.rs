@@ -135,6 +135,8 @@ pub struct App {
     embedded: bool,
     /// Requests for sibling apps, until the host takes them.
     links: Vec<Link>,
+    /// AgentsView is set up for this user: offer the way to it. Looked up once, at start.
+    agentsview: bool,
     /// Embedded only: why the data folder, config or database couldn't be opened. Nothing else is
     /// shown or run then, so a config.toml that didn't parse is never overwritten with defaults.
     failed: Option<String>,
@@ -231,6 +233,7 @@ impl App {
         cfg: Config,
         cfg_path: PathBuf,
     ) -> Self {
+        let agentsview = agentsview_set_up(&home);
         App {
             db,
             home,
@@ -267,6 +270,7 @@ impl App {
             tray_failed: false,
             embedded: false,
             links: Vec::new(),
+            agentsview,
             failed: None,
         }
     }
@@ -893,6 +897,16 @@ impl App {
                     if ui.button("Copy path").clicked() {
                         ui.ctx().copy_text(sel.path.clone());
                     }
+                    if self.agentsview
+                        && ui
+                            .button("Open in AgentsView")
+                            .on_hover_text(
+                                "What the agents said and ran in these sessions. Opens AgentsView's page; it has to be running",
+                            )
+                            .clicked()
+                    {
+                        ui.ctx().open_url(egui::OpenUrl::new_tab(AGENTSVIEW_URL));
+                    }
                 });
                 if self.embedded && !sel.missing {
                     ui.horizontal(|ui| inspect_links(ui, &sel.path, &mut self.links));
@@ -901,16 +915,26 @@ impl App {
                     ui.collapsing("Resume a session", |ui| {
                         for s in &self.resumable {
                             let tool = if s.tool == "claude" { "Claude Code" } else { "Codex" };
-                            if ui
-                                .button(format!("{tool}, {}", s.last))
-                                .on_hover_text(format!("Opens a terminal in {}", s.cwd))
-                                .clicked()
-                            {
-                                self.message = match resume(s, &self.cfg.terminal) {
-                                    Ok(()) => format!("resuming {tool} session {}", s.session),
-                                    Err(e) => format!("resume failed: {e}"),
-                                };
-                            }
+                            ui.horizontal(|ui| {
+                                if ui
+                                    .button(format!("{tool}, {}", s.last))
+                                    .on_hover_text(format!("Opens a terminal in {}", s.cwd))
+                                    .clicked()
+                                {
+                                    self.message = match resume(s, &self.cfg.terminal) {
+                                        Ok(()) => format!("resuming {tool} session {}", s.session),
+                                        Err(e) => format!("resume failed: {e}"),
+                                    };
+                                }
+                                if self.agentsview
+                                    && ui
+                                        .small_button("Copy ID")
+                                        .on_hover_text("AgentsView opens a session by its ID: ⌘G or Ctrl+G there, then paste")
+                                        .clicked()
+                                {
+                                    ui.ctx().copy_text(s.session.clone());
+                                }
+                            });
                         }
                     });
                 }
@@ -1633,6 +1657,15 @@ fn owner_is_the_project_itself_or_its_nearest_ancestor() {
     assert_eq!(owner("/"), None);
 }
 
+/// Where AgentsView serves its page unless told otherwise. Its links to one session are not
+/// documented, so Hangar opens the page and hands over a session's ID to paste there.
+const AGENTSVIEW_URL: &str = "http://127.0.0.1:8080";
+
+/// AgentsView keeps its settings in `~/.agentsview`: the folder is there once it has run.
+fn agentsview_set_up(home: &Path) -> bool {
+    home.join(".agentsview").is_dir()
+}
+
 // The path can come from a session log: a file or an unreachable share would be launched, not browsed.
 fn is_folder(path: &str) -> bool {
     Path::new(path).is_dir()
@@ -1875,4 +1908,19 @@ fn open_takes_only_existing_folders() {
     assert!(!is_folder(file.to_str().unwrap()));
     assert!(!is_folder(base.join("missing").to_str().unwrap()));
     std::fs::remove_dir_all(&base).unwrap();
+}
+
+#[test]
+fn agentsview_is_offered_only_where_it_has_run() {
+    let home = std::env::temp_dir().join("hangar-agentsview-test");
+    let _ = std::fs::remove_dir_all(&home);
+    std::fs::create_dir_all(&home).unwrap();
+    assert!(!agentsview_set_up(&home));
+    // A file of that name is not AgentsView's folder.
+    std::fs::write(home.join(".agentsview"), "").unwrap();
+    assert!(!agentsview_set_up(&home));
+    std::fs::remove_file(home.join(".agentsview")).unwrap();
+    std::fs::create_dir(home.join(".agentsview")).unwrap();
+    assert!(agentsview_set_up(&home));
+    std::fs::remove_dir_all(&home).unwrap();
 }

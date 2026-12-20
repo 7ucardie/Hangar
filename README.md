@@ -64,7 +64,7 @@
 
 A CMDB for your AI coding projects. Hangar tracks where your Claude Code and Codex projects live, what they are, their git origin and the time you've spent in each. It's built in Rust for Windows and macOS.
 
-Already using [AgentsView](https://github.com/wesm/agentsview)? It helps you understand your coding sessions: conversations, session search, activity and costs. Hangar focuses on the projects themselves: an inventory of where they live, what you last worked on, and which have uncommitted or unpushed changes. Both are local-first and open source, and they work well side by side.
+Already using [AgentsView](https://github.com/wesm/agentsview)? It helps you understand your coding sessions: conversations, session search, activity and costs. Hangar focuses on the projects themselves: an inventory of where they live, what you last worked on, and which have uncommitted or unpushed changes. Both are local-first and open source, and they work well side by side. Where AgentsView has run, a project in Hangar offers **Open in AgentsView**, and each of its sessions **Copy ID** to open that session there.
 
 <p align="center"><img src="assets/screenshot.png" alt="Hangar showing nine demo projects with status, tags, tools, active time and a detail panel"></p>
 <p align="center"><sub>Demo data, Hangar theme.</sub></p>
@@ -81,6 +81,7 @@ Already using [AgentsView](https://github.com/wesm/agentsview)? It helps you und
 - **Detects the stack:** rust, node, python, go, terraform and more, from the files in each project.
 - **Never forgets:** a project whose folder is gone stays in the list, flagged *missing*. If it moved, merge it into its new location and keep its history.
 - **Resumes a session:** reopen one of a project's last Claude Code or Codex sessions in a new terminal, in the folder it started in.
+- **Works with AgentsView:** when [AgentsView](https://github.com/wesm/agentsview) is set up, **Open in AgentsView** opens its page and **Copy ID** hands it one session (⌘G or Ctrl+G there, then paste). Hangar reads nothing from it and sends it nothing.
 - **Shows Claude's scratchpads:** the temporary folders Claude Code works in fold out under their project, like folders in Explorer or Finder.
 - **Exports:** `hangar list --json` or `--csv` for spreadsheets and scripts.
 - **Settings:** choose the project folders to scan and the paths to hide, right in the app.

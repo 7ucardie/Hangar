@@ -905,7 +905,7 @@ impl App {
                             )
                             .clicked()
                     {
-                        ui.ctx().open_url(egui::OpenUrl::new_tab(AGENTSVIEW_URL));
+                        ui.ctx().open_url(egui::OpenUrl::new_tab(agentsview_url(&self.home)));
                     }
                 });
                 if self.embedded && !sel.missing {
@@ -926,13 +926,17 @@ impl App {
                                         Err(e) => format!("resume failed: {e}"),
                                     };
                                 }
+                                // The address is read when asked for, not every frame.
                                 if self.agentsview
+                                    && agentsview_session("", s).is_some()
                                     && ui
-                                        .small_button("Copy ID")
-                                        .on_hover_text("AgentsView opens a session by its ID: ⌘G or Ctrl+G there, then paste")
+                                        .small_button("In AgentsView")
+                                        .on_hover_text("This session in AgentsView: what was asked and which commands ran")
                                         .clicked()
+                                    && let Some(url) =
+                                        agentsview_session(&agentsview_url(&self.home), s)
                                 {
-                                    ui.ctx().copy_text(s.session.clone());
+                                    ui.ctx().open_url(egui::OpenUrl::new_tab(url));
                                 }
                             });
                         }
@@ -1657,9 +1661,53 @@ fn owner_is_the_project_itself_or_its_nearest_ancestor() {
     assert_eq!(owner("/"), None);
 }
 
-/// Where AgentsView serves its page unless told otherwise. Its links to one session are not
-/// documented, so Hangar opens the page and hands over a session's ID to paste there.
+/// Where AgentsView serves its page unless told otherwise.
 const AGENTSVIEW_URL: &str = "http://127.0.0.1:8080";
+
+/// Where AgentsView's page is now. While it runs it keeps a `daemon.<pid>.json` in its folder
+/// that names the address; the newest one counts. Not running, or not readable: its default.
+fn agentsview_url(home: &Path) -> String {
+    let newest = std::fs::read_dir(home.join(".agentsview"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| {
+            let name = e.file_name();
+            let name = name.to_string_lossy();
+            name.starts_with("daemon.") && name.ends_with(".json")
+        })
+        .max_by_key(|e| e.metadata().and_then(|m| m.modified()).ok());
+    newest
+        .and_then(|e| std::fs::read_to_string(e.path()).ok())
+        .and_then(|text| daemon_url(&text))
+        .unwrap_or_else(|| AGENTSVIEW_URL.to_string())
+}
+
+/// The `browser_url` of AgentsView's daemon file. The file is another program's: only an http
+/// address made of address characters is taken from it, since it goes to the browser.
+fn daemon_url(text: &str) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_str(text).ok()?;
+    let url = v.get("metadata")?.get("browser_url")?.as_str()?;
+    let rest = url
+        .strip_prefix("http://")
+        .or_else(|| url.strip_prefix("https://"))?;
+    let plain = |c: char| c.is_ascii_alphanumeric() || "-._:/[]".contains(c);
+    (!rest.is_empty() && rest.chars().all(plain)).then(|| url.trim_end_matches('/').to_string())
+}
+
+/// The address of one session in AgentsView: Claude Code's by its id, Codex's under `codex/`.
+/// The id comes from a log file: only one made of id characters becomes part of an address.
+fn agentsview_session(base: &str, s: &scan::Resumable) -> Option<String> {
+    let id = &s.session;
+    if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return None;
+    }
+    match s.tool.as_str() {
+        "claude" => Some(format!("{base}/sessions/{id}")),
+        "codex" => Some(format!("{base}/sessions/codex/{id}")),
+        _ => None,
+    }
+}
 
 /// AgentsView keeps its settings in `~/.agentsview`: the folder is there once it has run.
 fn agentsview_set_up(home: &Path) -> bool {
@@ -1923,4 +1971,71 @@ fn agentsview_is_offered_only_where_it_has_run() {
     std::fs::create_dir(home.join(".agentsview")).unwrap();
     assert!(agentsview_set_up(&home));
     std::fs::remove_dir_all(&home).unwrap();
+}
+
+#[test]
+fn agentsview_address_comes_from_its_daemon_file_and_only_as_an_address() {
+    // As AgentsView 0.52.0 wrote it on a Mac.
+    let daemon = r#"{
+  "pid": 5241,
+  "network": "tcp",
+  "address": "127.0.0.1:8080",
+  "service": "agentsview",
+  "version": "v0.52.0",
+  "metadata": { "api_version": "69", "browser_url": "http://127.0.0.1:9123", "port": "9123" }
+}"#;
+    assert_eq!(daemon_url(daemon).as_deref(), Some("http://127.0.0.1:9123"));
+    let with = |url: &str| daemon_url(&format!(r#"{{"metadata":{{"browser_url":"{url}"}}}}"#));
+    assert_eq!(
+        with("https://views.example.com/agentsview/").as_deref(),
+        Some("https://views.example.com/agentsview")
+    );
+    assert_eq!(
+        with("http://[::1]:8080").as_deref(),
+        Some("http://[::1]:8080")
+    );
+    assert_eq!(with("javascript:alert(1)"), None);
+    assert_eq!(with("file:///etc/passwd"), None);
+    assert_eq!(with("http://127.0.0.1:8080/?next=evil&x=y"), None);
+    assert_eq!(with("http://a b"), None);
+    assert_eq!(with("http://"), None);
+    assert_eq!(daemon_url("not json"), None);
+    assert_eq!(daemon_url(r#"{"metadata":{}}"#), None);
+
+    let home = std::env::temp_dir().join("hangar-agentsview-url-test");
+    let _ = std::fs::remove_dir_all(&home);
+    std::fs::create_dir_all(home.join(".agentsview")).unwrap();
+    // Not running: no daemon file, so the default.
+    assert_eq!(agentsview_url(&home), AGENTSVIEW_URL);
+    std::fs::write(home.join(".agentsview/daemon.5241.json"), daemon).unwrap();
+    std::fs::write(home.join(".agentsview/config.toml"), "browser_url = 1").unwrap();
+    assert_eq!(agentsview_url(&home), "http://127.0.0.1:9123");
+    // A daemon file that says nothing usable: the default again.
+    std::fs::write(home.join(".agentsview/daemon.5241.json"), "{}").unwrap();
+    assert_eq!(agentsview_url(&home), AGENTSVIEW_URL);
+    std::fs::remove_dir_all(&home).unwrap();
+}
+
+#[test]
+fn a_session_has_an_address_in_agentsview_only_with_a_plain_id() {
+    let s = |tool: &str, session: &str| scan::Resumable {
+        tool: tool.into(),
+        session: session.into(),
+        last: String::new(),
+        cwd: String::new(),
+    };
+    let base = "http://127.0.0.1:8080";
+    // The two forms AgentsView 0.52.0 gives as `web_url`.
+    assert_eq!(
+        agentsview_session(base, &s("claude", "3f2a9c1e-7b4d-4e8a-9c61-0d5e2f7a1b34")).as_deref(),
+        Some("http://127.0.0.1:8080/sessions/3f2a9c1e-7b4d-4e8a-9c61-0d5e2f7a1b34")
+    );
+    assert_eq!(
+        agentsview_session(base, &s("codex", "0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")).as_deref(),
+        Some("http://127.0.0.1:8080/sessions/codex/0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")
+    );
+    assert_eq!(agentsview_session(base, &s("gemini", "abc")), None);
+    assert_eq!(agentsview_session(base, &s("claude", "")), None);
+    assert_eq!(agentsview_session(base, &s("claude", "../../x")), None);
+    assert_eq!(agentsview_session(base, &s("claude", "a?b=c")), None);
 }

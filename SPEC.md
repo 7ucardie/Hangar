@@ -118,9 +118,11 @@ Only new/changed log files are re-imported. History is never purged.
   `hangar`; the library is still `hangar` in Rust code.
 
 ## v0.8.6 additions
-- Works with AgentsView: where `~/.agentsview` exists, the detail pane offers **Open in AgentsView** (its page at
-  `http://127.0.0.1:8080`, the default; AgentsView has to be running) and each resumable session **Copy ID**, which
-  AgentsView opens with ⌘G or Ctrl+G. A way to it only: Hangar reads nothing from AgentsView and has no setting for it.
+- Works with AgentsView: where `~/.agentsview` exists, the detail pane offers **Open in AgentsView** (its page) and
+  each resumable session **In AgentsView** (`<page>/sessions/<id>` for Claude Code, `<page>/sessions/codex/<id>` for
+  Codex, the forms AgentsView 0.52 gives as `web_url`). The page's address is `metadata.browser_url` of the newest
+  `~/.agentsview/daemon.*.json`, read on the click, else `http://127.0.0.1:8080`; only an http(s) address made of
+  address characters is taken from that file. Nothing else is read from AgentsView, and Hangar has no setting for it.
 
 ## Deferred
 Next: v1.0.0, starting with a public beta.

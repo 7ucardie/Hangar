@@ -123,6 +123,7 @@ Only new/changed log files are re-imported. History is never purged.
   Codex, the forms AgentsView 0.52 gives as `web_url`). The page's address is `metadata.browser_url` of the newest
   `~/.agentsview/daemon.*.json`, read on the click, else `http://127.0.0.1:8080`; only an http(s) address made of
   address characters is taken from that file. Nothing else is read from AgentsView, and Hangar has no setting for it.
+- egui/eframe 0.38.1, rusqlite 0.44 (its bundled SQLite through libsqlite3-sys 0.41).
 
 ## Deferred
 Next: v1.0.0, starting with a public beta.

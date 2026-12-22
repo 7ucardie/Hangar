@@ -124,6 +124,8 @@ Only new/changed log files are re-imported. History is never purged.
   `~/.agentsview/daemon.*.json`, read on the click, else `http://127.0.0.1:8080`; only an http(s) address made of
   address characters is taken from that file. Nothing else is read from AgentsView, and Hangar has no setting for it.
 - egui/eframe 0.38.1, rusqlite 0.44 (its bundled SQLite through libsqlite3-sys 0.41).
+- CI asks for a Mac only when one tells something new: not for documentation alone, not after a merge whose content the
+  PR tested on a Mac. A run that only lacked a Mac runs again, up to three attempts (rules in Patina's scripts/macs.py).
 
 ## Deferred
 Next: v1.0.0, starting with a public beta.

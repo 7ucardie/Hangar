@@ -11,18 +11,24 @@
    To try the Windows installer too: `./packaging/windows-installer.ps1 target/release/hangar.exe <version> target/installer` (needs Inno Setup 6: `winget install JRSoftware.InnoSetup`).
 2. Open the app with `cargo run --release` and switch through every theme under **View → Theme**. Check that the table, the detail panel and the **Clean up** window are readable in each.
 3. Bump `version` in `Cargo.toml` and run `cargo build` so `Cargo.lock` follows. `main` only takes pull requests (a ruleset requires a PR and the three CI checks), so commit this on a branch such as `release-v0.8.2`, open a PR and squash-merge it once CI passes.
-4. Pull `main` and tag the merge commit (below).
 
-## Tag
+## Start it
+
+On GitHub, also on a phone: **Actions → Release → Run workflow**, on `main`, with the tag, such as `v0.8.6`. Or from
+a terminal:
 
 ```sh
-git tag -a v0.2.0 -m "Hangar v0.2.0"
-git push origin v0.2.0
+gh workflow run release.yml -R 7ucardie/hangar -f tag=v0.8.6
 ```
+
+The tag must name the version in `Cargo.toml`; it is made on `main` when the release is published. Pushing a tag
+yourself (`git tag -a v0.8.6 -m "Hangar v0.8.6"`, `git push origin v0.8.6`) starts the same workflow.
+
+It skips the checks only when a Mac with Apple silicon already passed on exactly this content.
 
 A tag with a hyphen (`v0.8.1-rc.1`) makes a pre-release: use it to test a release, then delete it with `gh release delete <tag> --cleanup-tag`.
 
-`.github/workflows/release.yml` creates the GitHub release as a draft with generated notes, attaches the files below, attests their build provenance, and only then publishes it. A failed build leaves a draft, never a half-filled public release (delete it with `gh release delete <tag> --cleanup-tag` and tag again):
+`.github/workflows/release.yml` creates the GitHub release as a draft with generated notes, attaches the files below, attests their build provenance, and only then publishes it. A build that failed, or got no Mac from GitHub, leaves a draft, never a half-filled public release: choose **Re-run failed jobs** on the run, and it goes on with the same draft:
 
 | File | Contains |
 |---|---|
@@ -31,6 +37,7 @@ A tag with a hyphen (`v0.8.1-rc.1`) makes a pre-release: use it to test a releas
 | `hangar-<version>-darwin-amd64.tar.gz` | `Hangar.app` for Intel Macs |
 | `hangar-<version>-windows-amd64-setup.exe` | the Windows installer, built from `packaging/windows-installer.iss` with Inno Setup |
 | `hangar-<version>-windows-amd64.exe` | the bare Windows executable |
+| `hangar-<version>.sbom.cdx.json`, `.sbom-1.6.cdx.json`, `.cbom.cdx.json` | what the build is made of, and its cryptography, as CycloneDX (made by Patina's action) |
 | `SHA256SUMS` | checksums of all the files above, see [Check a download](verify-download.md) |
 
 ## Roll back a bad release
@@ -44,7 +51,7 @@ When a release must disappear right away (it loses data, or a download is broken
    gh release edit v0.8.1 --draft
    ```
 2. Say what happened in a GitHub issue, and which version to install instead (the previous release's files are unchanged).
-3. Fix it, test with a pre-release tag (`v0.8.2-rc.1`), then release `v0.8.2`. Delete the draft and its tag once the fix is out:
+3. Fix it, test with a pre-release tag (`v0.8.2-rc.1`, with `Cargo.toml` at 0.8.2), then release `v0.8.2`. Delete the draft and its tag once the fix is out:
    ```sh
    gh release delete v0.8.1 --cleanup-tag
    ```

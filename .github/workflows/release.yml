@@ -1,72 +1,113 @@
 name: Release
 
-# Push a tag like v0.1.0 to publish binaries for Windows and macOS (macOS signed and notarized).
-# A tag with a hyphen (v0.8.1-rc.1) makes a pre-release.
+# Publishes Hangar for a tag like v0.1.0: Windows, and macOS for Apple silicon and Intel, signed and notarized.
+# The tag must match the version in Cargo.toml. A tag with a hyphen (v0.8.1-rc.1) makes a pre-release.
 on:
   push:
     tags: ["v*"]
+  # From GitHub's Actions tab, on a phone too: the tag is made on main when the release is published.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The tag to release, like v0.8.6; it must match the version in Cargo.toml"
+        required: true
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  # A release started from main after a green merge does not wait for CI on a second Mac: this commit's
+  # CI already passed. A pushed tag on a commit CI never saw still runs it.
+  tested:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      green: ${{ steps.look.outputs.tested }}
+    steps:
+      - id: look
+        uses: 7ucardie/Patina/.github/actions/mac@9b8c4f88cc583329c1d6728d5dbc4d8b8008453f9d18e1ae008f404215df7599 # main
+
   ci:
+    needs: tested
+    if: needs.tested.outputs.green != 'true'
     uses: ./.github/workflows/ci.yml
 
   create:
-    needs: ci
+    needs: [tested, ci]
+    # Success by name: a job that got no Mac is cancelled, and failure() does not count that.
+    if: ${{ !cancelled() && needs.tested.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.ci.result) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - run: |
-          pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes --draft $pre
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag names the version in Cargo.toml
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Run the release from main."
+            exit 1
+          fi
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          # A trial such as v0.8.6-rc.1 is a trial of version 0.8.6.
+          tagged="${TAG#v}"
+          [ "${tagged%%-*}" = "$version" ] || {
+            echo "::error::Tag $TAG does not match version $version in Cargo.toml."
+            exit 1
+          }
+      - name: Draft release
+        run: |
+          set -euo pipefail
+          existing="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || true)"
+          if [ "$existing" = true ]; then
+            echo "Resuming the draft release for $TAG"
+            exit 0
+          elif [ -n "$existing" ]; then
+            echo "::error::Release $TAG is already published; refusing to overwrite its files."
+            exit 1
+          fi
+          pre=""; case "$TAG" in *-*) pre="--prerelease" ;; esac
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --generate-notes --draft $pre
         env:
           GH_TOKEN: ${{ github.token }}
 
-  build:
+  # Both Mac architectures on one machine: GitHub often has few Macs free, and one wait is enough.
+  build-mac:
     needs: create
+    if: ${{ !cancelled() && needs.create.result == 'success' }}
     permissions:
       contents: write
-    strategy:
-      matrix:
-        include:
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            arch: amd64
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            arch: arm64
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            arch: amd64
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false # build scripts of dependencies must not find a token in .git/config
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: 1.95.0 # pinned for releases; CI stays on stable
-          targets: ${{ matrix.target }}
-      - run: cargo build --release --locked --target ${{ matrix.target }}
-
-      - name: Package (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Build for Apple silicon and Intel
         run: |
-          $name = "hangar-$($env:GITHUB_REF_NAME.TrimStart('v'))-windows-${{ matrix.arch }}"
-          Compress-Archive -Path target/${{ matrix.target }}/release/hangar.exe, README.md, LICENSE -DestinationPath "$name.zip"
-          Copy-Item target/${{ matrix.target }}/release/hangar.exe "$name.exe"
-          ./packaging/windows-installer.ps1 target/${{ matrix.target }}/release/hangar.exe $env:GITHUB_REF_NAME.TrimStart('v') .
-      - name: Sign (macOS)
-        if: runner.os == 'macOS'
-        timeout-minutes: 10
+          set -euo pipefail
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --locked --target "$target"
+          done
+      - name: The signing keychain
         env:
           MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
           MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
           # A throwaway keychain holding only the certificate, so codesign never prompts.
@@ -82,18 +123,23 @@ jobs:
           security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$kc"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_pw" "$kc" >/dev/null
           security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
-          security find-identity -v -p codesigning "$kc"
-
-          mkdir out
-          # The Team ID is part of the certificate's name: "Developer ID Application: <name> (<team>)".
-          SIGN_IDENTITY="Developer ID Application" \
-            sh packaging/macos-app.sh target/${{ matrix.target }}/release/hangar "${GITHUB_REF_NAME#v}" out
-          codesign --verify --strict --verbose=2 out/Hangar.app
-          info="$(codesign -dv out/Hangar.app 2>&1)"
-          [ -n "$APPLE_TEAM_ID" ] || { echo "APPLE_TEAM_ID secret is empty"; exit 1; }
-          grep -qx "TeamIdentifier=$APPLE_TEAM_ID" <<< "$info"
-      - name: Notarize (macOS)
-        if: runner.os == 'macOS'
+      - name: Bundle
+        timeout-minutes: 10
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          [ -n "$APPLE_TEAM_ID" ] || { echo "::error::The secret APPLE_TEAM_ID is empty."; exit 1; }
+          for pair in aarch64-apple-darwin:arm64 x86_64-apple-darwin:amd64; do
+            target="${pair%%:*}"; arch="${pair#*:}"
+            mkdir -p "out-$arch"
+            # The Team ID is part of the certificate's name: "Developer ID Application: <name> (<team>)".
+            SIGN_IDENTITY="Developer ID Application" \
+              sh packaging/macos-app.sh "target/$target/release/hangar" "${TAG#v}" "out-$arch"
+            codesign -dv "out-$arch/Hangar.app" 2>&1 | grep -qx "TeamIdentifier=$APPLE_TEAM_ID"
+            codesign --verify --strict --verbose=2 "out-$arch/Hangar.app"
+          done
+      - name: Notarize
         timeout-minutes: 330
         env:
           NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
@@ -104,64 +150,124 @@ jobs:
           echo "$NOTARY_KEY_P8" | base64 --decode > "$RUNNER_TEMP/notary.p8"
           trap 'rm -f "$RUNNER_TEMP/notary.p8"' EXIT
           auth=(--key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
-          ditto -c -k --keepParent out/Hangar.app "$RUNNER_TEMP/Hangar.zip"
-          # Submit first and print the id, so a slow queue shows in the log and can be looked up later.
-          id="$(xcrun notarytool submit "$RUNNER_TEMP/Hangar.zip" "${auth[@]}" --output-format json \
-            | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
-          echo "Notarization submission: $id"
-          # A new account's first submissions can wait hours in Apple's queue; later ones take minutes.
-          # 5h keeps the job under GitHub's 6-hour limit.
-          xcrun notarytool wait "$id" "${auth[@]}" --timeout 5h || true # the status check below decides
-          status="$(xcrun notarytool info "$id" "${auth[@]}" --output-format json \
-            | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])')"
-          echo "Notarization status: $status"
-          if [ "$status" != "Accepted" ]; then
-            [ "$status" = "In Progress" ] || xcrun notarytool log "$id" "${auth[@]}"
-            exit 1
-          fi
-      - name: Staple and pack (macOS)
-        if: runner.os == 'macOS'
-        # hangar-<version>-darwin-<arch>.tar.gz holding Hangar.app; tar keeps the signature and permissions.
+          for arch in arm64 amd64; do
+            ditto -c -k --keepParent "out-$arch/Hangar.app" "$RUNNER_TEMP/Hangar-$arch.zip"
+            id="$(xcrun notarytool submit "$RUNNER_TEMP/Hangar-$arch.zip" "${auth[@]}" --output-format json \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
+            echo "Notarization submission ($arch): $id"
+            # A new account's first submissions can wait hours in Apple's queue; later ones take minutes.
+            xcrun notarytool wait "$id" "${auth[@]}" --timeout 5h || true # the status below decides
+            status="$(xcrun notarytool info "$id" "${auth[@]}" --output-format json \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])')"
+            echo "Notarization status ($arch): $status"
+            if [ "$status" != "Accepted" ]; then
+              [ "$status" = "In Progress" ] || xcrun notarytool log "$id" "${auth[@]}"
+              exit 1
+            fi
+            xcrun stapler staple "out-$arch/Hangar.app"
+            spctl --assess --type execute --verbose=2 "out-$arch/Hangar.app"
+          done
+      - name: Pack
         run: |
           set -euo pipefail
-          xcrun stapler staple out/Hangar.app
-          spctl --assess --type execute --verbose=2 out/Hangar.app
-          tar -czf "hangar-${GITHUB_REF_NAME#v}-darwin-${{ matrix.arch }}.tar.gz" -C out Hangar.app
+          for arch in arm64 amd64; do
+            tar -czf "hangar-${TAG#v}-darwin-$arch.tar.gz" -C "out-$arch" "Hangar.app"
+          done
       - name: Remove the signing keychain
-        if: always() && runner.os == 'macOS'
+        if: always()
         run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
-
-      - run: gh release upload "$GITHUB_REF_NAME" hangar-* --repo "$GITHUB_REPOSITORY" --clobber
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-  checksums:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write # the release is still a draft, which only push access can read
-      id-token: write
-      attestations: write
-    steps:
-      - name: SHA256SUMS for every release file
+      - name: Upload
         run: |
-          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern 'hangar-*' --dir assets
-          cd assets && sha256sum hangar-* > SHA256SUMS && cat SHA256SUMS
-          gh release upload "$GITHUB_REF_NAME" SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
+          set -euo pipefail
+          [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ] || {
+            echo "::error::Release $TAG is no longer a draft; refusing to change its files."
+            exit 1
+          }
+          gh release upload "$TAG" hangar-*.tar.gz --repo "$GITHUB_REPOSITORY" --clobber
         env:
           GH_TOKEN: ${{ github.token }}
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: assets/*
 
-  publish:
-    needs: checksums
+  build-windows:
+    needs: create
+    if: ${{ !cancelled() && needs.create.result == 'success' }}
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # build scripts of dependencies must not find a token in .git/config
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: 1.95.0 # pinned for releases; CI stays on stable
+          targets: x86_64-pc-windows-msvc
+      - run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Package
+        shell: pwsh
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          $name = "hangar-$version-windows-amd64"
+          $exe = "target/x86_64-pc-windows-msvc/release/hangar.exe"
+          Compress-Archive -Path $exe, README.md, LICENSE -DestinationPath "$name.zip"
+          Copy-Item $exe "$name.exe"
+          ./packaging/windows-installer.ps1 $exe $version .
+      - name: Upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ] || {
+            echo "::error::Release $TAG is no longer a draft; refusing to change its files."
+            exit 1
+          }
+          gh release upload "$TAG" hangar-* --repo "$GITHUB_REPOSITORY" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  bom:
+    needs: create
+    if: ${{ !cancelled() && needs.create.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      # The release stays a draft until every build, the checksums and the attestations are done.
-      - run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: 7ucardie/Patina/.github/actions/bom@aa90f55fbdf95d5d6bc647f32d3478a453050173e8fe690cf129dcff39c12686 # main
+      - name: Upload
+        run: |
+          set -euo pipefail
+          [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ] || {
+            echo "::error::Release $TAG is no longer a draft; refusing to change its files."
+            exit 1
+          }
+          v="$TAG"; v="${v#v}"
+          for f in sbom cbom sbom-1.6; do cp "bom/$f.cdx.json" "hangar-$v.$f.cdx.json"; done
+          gh release upload "$TAG" hangar-*.cdx.json --repo "$GITHUB_REPOSITORY" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  publish:
+    needs: [build-mac, build-windows, bom]
+    if: ${{ !cancelled() && needs.build-mac.result == 'success' && needs.build-windows.result == 'success' && needs.bom.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write # the attestation is signed with this run's identity
+      attestations: write
+    steps:
+      - name: SHA256SUMS for every release file
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'hangar-*' --dir assets
+          cd assets && sha256sum hangar-* > SHA256SUMS && cat SHA256SUMS
+          gh release upload "$TAG" SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # Anyone can check that a file came from this workflow and commit: gh attestation verify <file> -R <repo>.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: assets/*
+      - run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
         env:
           GH_TOKEN: ${{ github.token }}

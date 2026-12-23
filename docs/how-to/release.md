@@ -14,14 +14,14 @@
 
 ## Start it
 
-On GitHub, also on a phone: **Actions → Release → Run workflow**, on `main`, with the tag, such as `v0.8.6`. Or from
+On GitHub, also on a phone: **Actions → Release → Run workflow**, on `main`; leave the tag empty for the version in `Cargo.toml`. Or from
 a terminal:
 
 ```sh
-gh workflow run release.yml -R 7ucardie/hangar -f tag=v0.8.6
+gh workflow run release.yml -R 7ucardie/hangar
 ```
 
-The tag must name the version in `Cargo.toml`; it is made on `main` when the release is published. Pushing a tag
+A tag you do give, for a trial, must name that version; it is made on `main` when the release is published. Pushing a tag
 yourself (`git tag -a v0.8.6 -m "Hangar v0.8.6"`, `git push origin v0.8.6`) starts the same workflow.
 
 It skips the checks only when a Mac with Apple silicon already passed on exactly this content.

@@ -129,6 +129,10 @@ Only new/changed log files are re-imported. History is never purged.
 - Release like the rest of the suite: started from GitHub's Actions tab, both macOS builds on one Mac, an SBOM and a CBOM
   attached, and published only when every build succeeded.
 
+## v0.8.7 additions
+- Dependencies of 23 and 25 December 2026 (android-activity, async-io, cc, fearless_simd, libc, ordered-stream,
+  rustix, smallvec, tokio); the Release workflow takes the tag from Cargo.toml when none is given.
+
 ## Deferred
 Next: v1.0.0, starting with a public beta.
 Cursor sessions once its format is verified.

@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Use **Report a vulnerability** on the [Security tab](https://github.com/evandervecht/hangar/security/advisories/new). That stays private until a fix is out. Please don't open a public issue for it.
+Use **Report a vulnerability** on the [Security tab](https://github.com/7ucardie/Hangar/security/advisories/new). That stays private until a fix is out. Please don't open a public issue for it.
 
 You'll get an answer within a week. Fixes go into the latest release only.
 

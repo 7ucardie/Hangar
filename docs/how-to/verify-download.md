@@ -25,7 +25,7 @@ Compare the output with the line for that file in `SHA256SUMS`. They must match 
 `SHA256SUMS` sits in the same release as the files, so it only catches a damaged download. Each file also has a build provenance attestation that says which workflow built it. With the [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify hangar-0.8.2-darwin-arm64.tar.gz --repo evandervecht/hangar
+gh attestation verify hangar-0.8.9-darwin-arm64.tar.gz --repo 7ucardie/Hangar
 ```
 
 It prints `Verification succeeded` when the file is one that Hangar's release workflow attested. The workflow attests the files in the draft release after the builds upload them, so this rules out a file swapped in after publishing.

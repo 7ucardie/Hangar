@@ -14,8 +14,8 @@ AppId={{FA57B512-195F-48A5-8784-21324EA2F560}
 AppName=Hangar
 AppVersion={#AppVersion}
 AppPublisher=Ellert van der Vecht
-AppPublisherURL=https://github.com/evandervecht/hangar
-AppSupportURL=https://github.com/evandervecht/hangar/issues
+AppPublisherURL=https://github.com/7ucardie/Hangar
+AppSupportURL=https://github.com/7ucardie/Hangar/issues
 ; The folder install.ps1 uses, so the setup installs over a source install and reuses its PATH entry.
 DefaultDirName={localappdata}\Programs\hangar
 DisableDirPage=yes

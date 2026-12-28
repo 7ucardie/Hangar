@@ -1447,7 +1447,7 @@ const SETTINGS_KEY: egui::KeyboardShortcut =
 /// ⌘R on macOS, Ctrl+R elsewhere; `start_scan` ignores it while a scan runs.
 const RESCAN_KEY: egui::KeyboardShortcut =
     egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, egui::Key::R);
-const RELEASES_URL: &str = "https://github.com/evandervecht/hangar/releases/latest";
+const RELEASES_URL: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest");
 /// HTTPS only, redirects included, and no more than a release's JSON.
 const CURL_ARGS: &[&str] = &[
     "-fsSL",
@@ -1923,7 +1923,7 @@ fn update_check_stays_on_https_and_small() {
 #[test]
 fn release_tag_reads_the_redirect() {
     let headers = "HTTP/1.1 302 Found\r\nLocation: x\r\n\r\nHTTP/1.1 200 OK\r\n\r\n";
-    let url = "https://github.com/evandervecht/hangar/releases/tag/v0.8.2";
+    let url = "https://github.com/7ucardie/Hangar/releases/tag/v0.8.2";
     assert_eq!(
         release_tag(&format!("{headers}{url}")).as_deref(),
         Some("0.8.2")
@@ -1931,10 +1931,18 @@ fn release_tag_reads_the_redirect() {
     assert_eq!(release_tag(url).as_deref(), Some("0.8.2"));
     // No release yet: `latest` lands on the releases list.
     assert_eq!(
-        release_tag("https://github.com/evandervecht/hangar/releases"),
+        release_tag("https://github.com/7ucardie/Hangar/releases"),
         None
     );
     assert_eq!(release_tag(""), None);
+}
+
+#[test]
+fn updates_come_from_this_repository() {
+    assert_eq!(
+        RELEASES_URL,
+        "https://github.com/7ucardie/Hangar/releases/latest"
+    );
 }
 
 #[test]

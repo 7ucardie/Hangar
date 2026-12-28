@@ -4,15 +4,15 @@
 
 <p align="center">
   <!-- CI -->
-  <a href="https://github.com/evandervecht/hangar/actions/workflows/ci.yml">
-    <img alt="CI" src="https://img.shields.io/github/actions/workflow/status/evandervecht/hangar/ci.yml?branch=main&label=CI&style=for-the-badge">
+  <a href="https://github.com/7ucardie/Hangar/actions/workflows/ci.yml">
+    <img alt="CI" src="https://img.shields.io/github/actions/workflow/status/7ucardie/Hangar/ci.yml?branch=main&label=CI&style=for-the-badge">
   </a>
   <!-- Version -->
-  <a href="https://github.com/evandervecht/hangar/releases">
-    <img alt="Version" src="https://img.shields.io/github/v/release/evandervecht/hangar?color=673AB7&label=version&style=for-the-badge">
+  <a href="https://github.com/7ucardie/Hangar/releases">
+    <img alt="Version" src="https://img.shields.io/github/v/release/7ucardie/Hangar?color=673AB7&label=version&style=for-the-badge">
   </a>
   <!-- License -->
-  <a href="https://github.com/evandervecht/hangar/blob/main/LICENSE">
+  <a href="https://github.com/7ucardie/Hangar/blob/main/LICENSE">
     <img alt="License" src="https://img.shields.io/badge/license-MIT-009688.svg?style=for-the-badge">
   </a>
   <!-- Docs -->
@@ -37,16 +37,16 @@
 </p>
 <p align="center">
   <!-- Issues -->
-  <a href="https://github.com/evandervecht/hangar/issues">
-    <img alt="GitHub Issues" src="https://img.shields.io/github/issues/evandervecht/hangar?color=F44336&style=for-the-badge">
+  <a href="https://github.com/7ucardie/Hangar/issues">
+    <img alt="GitHub Issues" src="https://img.shields.io/github/issues/7ucardie/Hangar?color=F44336&style=for-the-badge">
   </a>
   <!-- Stars -->
-  <a href="https://github.com/evandervecht/hangar/stargazers">
-    <img alt="GitHub Stars" src="https://img.shields.io/github/stars/evandervecht/hangar?color=FFEB3B&style=for-the-badge">
+  <a href="https://github.com/7ucardie/Hangar/stargazers">
+    <img alt="GitHub Stars" src="https://img.shields.io/github/stars/7ucardie/Hangar?color=FFEB3B&style=for-the-badge">
   </a>
   <!-- Forks -->
-  <a href="https://github.com/evandervecht/hangar/network">
-    <img alt="GitHub Forks" src="https://img.shields.io/github/forks/evandervecht/hangar?color=2196F3&style=for-the-badge">
+  <a href="https://github.com/7ucardie/Hangar/network">
+    <img alt="GitHub Forks" src="https://img.shields.io/github/forks/7ucardie/Hangar?color=2196F3&style=for-the-badge">
   </a>
   <!-- Sponsor -->
   <a href="https://github.com/sponsors/evandervecht?metadata_project=hangar">
@@ -93,14 +93,14 @@ Everything stays on your machine. Hangar only reads the logs and writes its own 
 
 ## Install
 
-**Download:** from [Releases](https://github.com/evandervecht/hangar/releases), run `hangar-<version>-windows-amd64-setup.exe` on Windows: it installs for your user only (no admin rights), adds a Start Menu shortcut and puts `hangar` on your PATH. The bare `.exe` and the zip are there too, if you'd rather not install. On macOS, grab `hangar-<version>-darwin-arm64.tar.gz` (Apple Silicon) or `darwin-amd64` (Intel), double-click it and drag **Hangar** to **Applications**. The macOS builds are signed and notarized by Apple. The Windows builds aren't signed yet; see [Make a release](docs/how-to/release.md#first-launch) for the first-launch step.
+**Download:** from [Releases](https://github.com/7ucardie/Hangar/releases), run `hangar-<version>-windows-amd64-setup.exe` on Windows: it installs for your user only (no admin rights), adds a Start Menu shortcut and puts `hangar` on your PATH. The bare `.exe` and the zip are there too, if you'd rather not install. On macOS, grab `hangar-<version>-darwin-arm64.tar.gz` (Apple Silicon) or `darwin-amd64` (Intel), double-click it and drag **Hangar** to **Applications**. The macOS builds are signed and notarized by Apple. The Windows builds aren't signed yet; see [Make a release](docs/how-to/release.md#first-launch) for the first-launch step.
 
 > **Windows builds stay unsigned for now.** Signing comes once more people use Hangar. Until then, Windows SmartScreen asks you to confirm the first launch.
 
 **From source:** you need a [Rust toolchain](https://rustup.rs).
 
 ```sh
-git clone https://github.com/evandervecht/hangar.git
+git clone https://github.com/7ucardie/Hangar.git
 cd hangar
 ./install.ps1   # Windows: %LOCALAPPDATA%\Programs\hangar, Start Menu shortcut, adds to PATH
 ./install.sh    # macOS / Linux: ~/.local/bin (added to PATH), plus ~/Applications/Hangar.app on macOS

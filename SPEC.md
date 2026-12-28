@@ -137,6 +137,10 @@ Only new/changed log files are re-imported. History is never purged.
 - Dependencies of 28 December 2026 (clipboard-win, siphasher, uuid, wasm-bindgen, zune-jpeg) and tray-icon 0.29;
   release CI counts a test on the suite's own Mac.
 
+## v0.8.9 additions
+- "Check for updates" asks this repository, 7ucardie/Hangar: it still asked the one Hangar moved from. The address comes
+  from `repository` in Cargo.toml. The README, the security page, the download check and the Windows installer point here too.
+
 ## Deferred
 Next: v1.0.0, starting with a public beta.
 Cursor sessions once its format is verified.

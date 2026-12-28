@@ -133,6 +133,10 @@ Only new/changed log files are re-imported. History is never purged.
 - Dependencies of 23 and 25 December 2026 (android-activity, async-io, cc, fearless_simd, libc, ordered-stream,
   rustix, smallvec, tokio); the Release workflow takes the tag from Cargo.toml when none is given.
 
+## v0.8.8 additions
+- Dependencies of 28 December 2026 (clipboard-win, siphasher, uuid, wasm-bindgen, zune-jpeg) and tray-icon 0.29;
+  release CI counts a test on the suite's own Mac.
+
 ## Deferred
 Next: v1.0.0, starting with a public beta.
 Cursor sessions once its format is verified.

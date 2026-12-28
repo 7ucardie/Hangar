@@ -140,6 +140,7 @@ Only new/changed log files are re-imported. History is never purged.
 ## v0.8.9 additions
 - "Check for updates" asks this repository, 7ucardie/Hangar: it still asked the one Hangar moved from. The address comes
   from `repository` in Cargo.toml. The README, the security page, the download check and the Windows installer point here too.
+- The Mac app asks for macOS 26 or newer, the oldest version CI tests; it said 11, which nobody tried.
 
 ## Deferred
 Next: v1.0.0, starting with a public beta.

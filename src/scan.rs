@@ -1091,6 +1091,8 @@ fn git_health(dir: &Path) -> GitHealth {
     // core.fsmonitor off: a repo's own config (e.g. from an unzipped archive) could name any program to run.
     // log.showSignature off: a repo's config could turn it on and name a gpg program, which log would run.
     // status would run a filter the repo's config defines, so it's skipped there and shows `?`.
+    // GIT_ALLOW_PROTOCOL: a missing object of a partial clone is never fetched, as the repo's config names the
+    // program for that.
     // --ignore-submodules=dirty: no status inside submodules, whose configs aren't checked here.
     let safe = repo_config_is_safe(dir);
     let git = |args: &[&str]| {
@@ -1105,6 +1107,7 @@ fn git_health(dir: &Path) -> GitHealth {
             .arg("-C")
             .arg(dir)
             .args(args)
+            .env("GIT_ALLOW_PROTOCOL", "none")
             .output()
             .ok()?;
         out.status
@@ -2334,6 +2337,69 @@ mod tests {
         )
         .unwrap();
         assert_eq!(git_health(&dir).changed, None);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// What a repository's own config can make git run must not run because someone looks at it.
+    #[cfg(unix)]
+    #[test]
+    fn looking_at_a_repository_runs_nothing_it_names() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("hangar-git-runs-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("repo")).unwrap();
+        let git = |args: &[&str]| {
+            let out = std::process::Command::new("git")
+                .args([
+                    "-c",
+                    "user.name=t",
+                    "-c",
+                    "user.email=t@t",
+                    "-c",
+                    "commit.gpgsign=false",
+                ])
+                .args(["-c", "init.defaultBranch=main", "-C"])
+                .arg(dir.join("repo"))
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{args:?}: {out:?}");
+        };
+        let (repo, ran, script) = (dir.join("repo"), dir.join("ran"), dir.join("run.sh"));
+        fs::write(
+            &script,
+            format!("#!/bin/sh\necho x >> '{}'\nexit 1\n", ran.display()),
+        )
+        .unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+        let run = script.to_str().unwrap();
+        git(&["init", "-q"]);
+        fs::write(repo.join(".gitattributes"), "*.txt filter=x\n").unwrap();
+        fs::write(repo.join("a.txt"), "one").unwrap();
+        git(&["add", "."]);
+        git(&["commit", "-q", "-m", "one"]);
+        // The same size and another time: git has to read the file, through its filter.
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        fs::write(repo.join("a.txt"), "two").unwrap();
+        git(&["config", "filter.x.clean", run]);
+        assert_eq!(git_health(&repo).changed, None);
+        assert!(!ran.exists(), "status ran the filter");
+
+        // A commit that is missing, and a remote that promises to have it.
+        let head = fs::read_to_string(repo.join(".git/refs/heads/main")).unwrap();
+        let head = head.trim();
+        fs::remove_file(repo.join(".git/objects").join(&head[..2]).join(&head[2..])).unwrap();
+        for (key, value) in [
+            ("core.repositoryformatversion", "1"),
+            ("extensions.partialClone", "origin"),
+            ("remote.origin.url", "ssh://example.invalid/x"),
+            ("remote.origin.promisor", "true"),
+            ("core.sshCommand", run),
+        ] {
+            git(&["config", key, value]);
+        }
+        git_health(&repo);
+        assert!(!ran.exists(), "git fetched the missing commit");
         fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -1149,7 +1149,8 @@ impl App {
                 if scanning {
                     ui.spinner();
                 }
-                ui.label(format!("{} projects", self.rows.len()));
+                let at_risk = self.rows.iter().filter(|r| r.at_risk).count();
+                ui.label(format!("{} projects, {at_risk} at risk", self.rows.len()));
                 ui.weak(&self.message);
             });
         });

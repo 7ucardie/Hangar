@@ -152,6 +152,9 @@ Only new/changed log files are re-imported. History is never purged.
 - A `.git` folder with a `commondir` file is checked by the config git really reads, the one in the folder it
   names: a clean `.git/config` next to it let `git status` run a filter that config defines.
 
+## v0.8.12 additions
+- The toolbar says how many projects are at risk, next to how many there are.
+
 ## Deferred
 Next: v1.0.0, starting with a public beta.
 Cursor sessions once its format is verified.

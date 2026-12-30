@@ -148,6 +148,10 @@ Only new/changed log files are re-imported. History is never purged.
 - Dependencies of 30 December 2026 (async-trait, cc, proc-macro2, pxfm, thiserror, webbrowser) and zbus 5.19.2 and
   zvariant 5.15.2 for RUSTSEC-2026-0740 and RUSTSEC-2026-0741 (Linux only, D-Bus).
 
+## v0.8.11 additions
+- A `.git` folder with a `commondir` file is checked by the config git really reads, the one in the folder it
+  names: a clean `.git/config` next to it let `git status` run a filter that config defines.
+
 ## Deferred
 Next: v1.0.0, starting with a public beta.
 Cursor sessions once its format is verified.

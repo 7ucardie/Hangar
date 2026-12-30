@@ -144,6 +144,10 @@ Only new/changed log files are re-imported. History is never purged.
   program for that, and looking at the project would run it.
 - The Mac app asks for macOS 26 or newer, the oldest version CI tests; it said 11, which nobody tried.
 
+## v0.8.10 additions
+- Dependencies of 30 December 2026 (async-trait, cc, proc-macro2, pxfm, thiserror, webbrowser) and zbus 5.19.2 and
+  zvariant 5.15.2 for RUSTSEC-2026-0740 and RUSTSEC-2026-0741 (Linux only, D-Bus).
+
 ## Deferred
 Next: v1.0.0, starting with a public beta.
 Cursor sessions once its format is verified.

@@ -159,6 +159,10 @@ Only new/changed log files are re-imported. History is never purged.
 - Dependencies of 1 January 2027 (flate2, tokio, pxfm, proc-macro2, syn, thiserror) and zbus 5.19.3 for
   RUSTSEC-2026-0752 (Linux only, D-Bus).
 
+## v0.8.14 additions
+- Git status runs only when git arrives at the very git dir whose config was checked; otherwise the count
+  shows `?`.
+
 ## Deferred
 Next: v1.0.0, starting with a public beta.
 Cursor sessions once its format is verified.

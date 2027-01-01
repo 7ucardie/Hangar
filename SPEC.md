@@ -155,6 +155,10 @@ Only new/changed log files are re-imported. History is never purged.
 ## v0.8.12 additions
 - The toolbar says how many projects are at risk, next to how many there are.
 
+## v0.8.13 additions
+- Dependencies of 1 January 2027 (flate2, tokio, pxfm, proc-macro2, syn, thiserror) and zbus 5.19.3 for
+  RUSTSEC-2026-0752 (Linux only, D-Bus).
+
 ## Deferred
 Next: v1.0.0, starting with a public beta.
 Cursor sessions once its format is verified.
